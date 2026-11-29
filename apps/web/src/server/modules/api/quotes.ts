@@ -15,8 +15,9 @@ import { contactProblem } from "./invoices.ts";
 import { quoteDraftCreateSchema, quoteDraftPatchSchema, quoteQuerySchema, type quoteSchema, type quoteSummarySchema } from "./quotes-schemas.ts";
 
 /*
- * Angebote über die REST-API (#297): alle lesen, Entwürfe anlegen, ändern und löschen. Festschreiben, Versenden, die
- * Antwort des Kunden und die Rechnung aus dem Angebot bleiben ein Klick in Haben, auf den `url` in jeder Antwort zeigt.
+ * Angebote über die REST-API (#297): alle lesen, Entwürfe anlegen, ändern und löschen. Versenden bleibt ein Klick in
+ * Haben, auf den `url` in jeder Antwort zeigt; Festschreiben, PDF, Antwort des Kunden und Rechnung daraus stehen im Fork
+ * DohmeyerSystems in quote-finalize.ts.
  */
 
 type ListRow = Awaited<ReturnType<typeof listQuotes>>[number];
@@ -81,7 +82,8 @@ function quoteOut(row: ListRow, { quote, lines, choices }: Detail, baseUrl: stri
   };
 }
 
-async function respondWith(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
+/** Das Angebot so, wie GET /angebote/{id} es liefert */
+export async function respondWithQuote(id: string, request: ApiRequest, status = 200, headers: Record<string, string> = {}): Promise<ApiResult> {
   const [detail, [row]] = await Promise.all([getQuote(id), listQuotes(request.today, id)]);
   if (!detail || !row) return notFound(QUOTE_NOT_FOUND);
   return ok(quoteOut(row, detail, request.baseUrl), status, headers);
@@ -100,7 +102,7 @@ export async function listQuotesHandler(request: ApiRequest): Promise<ApiResult>
 }
 
 export async function getQuoteHandler(request: ApiRequest): Promise<ApiResult> {
-  return respondWith(request.params.id!, request);
+  return respondWithQuote(request.params.id!, request);
 }
 
 /**
@@ -119,7 +121,7 @@ export async function createQuoteHandler(request: ApiRequest): Promise<ApiResult
   const input = validate(quoteDraftSchema, merged);
   if ("failure" in input) return input.failure;
   const quote = await createQuoteDraft(request.actor, input.data);
-  return respondWith(quote.id, request, 201, { Location: `/api/v1/angebote/${quote.id}` });
+  return respondWithQuote(quote.id, request, 201, { Location: `/api/v1/angebote/${quote.id}` });
 }
 
 /** Setzt nur Haben; die API nimmt sie nicht an */
@@ -163,7 +165,7 @@ export async function updateQuoteHandler(request: ApiRequest): Promise<ApiResult
   const problem = await contactProblem(input.data.contactId);
   if (problem) return problem;
   await updateQuoteDraft(request.actor, quote.id, input.data);
-  return respondWith(quote.id, request);
+  return respondWithQuote(quote.id, request);
 }
 
 export async function deleteQuoteHandler(request: ApiRequest): Promise<ApiResult> {

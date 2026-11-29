@@ -15,14 +15,14 @@ Die Oberfläche einer solchen Automation kannst du als [eigene Seite](eigene-sei
 Die API **bucht nichts von Hand und versendet nichts**. Ein Entwurf aus der API ist ein Entwurf wie jeder andere: Du prüfst ihn in Haben und schreibst ihn dort mit einem Klick fest. Erst mit dem Festschreiben bekommt die Rechnung ihre Nummer, ihr PDF und ihre Buchung. Genauso wird ein Beleg aus der API erst gebucht, wenn du ihn in Haben geprüft hast.
 
 > [!WARNING]
-> **Nur in diesem Fork (DohmeyerSystems):** Ein Token mit dem Recht `rechnungen:festschreiben` schreibt Rechnungen auch über die API fest, siehe [Festschreiben über die API](#festschreiben-über-die-api). Eine festgeschriebene Rechnung lässt sich danach nur noch in Haben stornieren. Wer das Recht vergibt, verantwortet, dass das Werkzeug nur richtige Rechnungen festschreibt, und nennt die automatische Rechnungsstellung in seiner Verfahrensdokumentation.
+> **Nur in diesem Fork (DohmeyerSystems):** Ein Token mit dem Recht `rechnungen:festschreiben` schreibt Rechnungen auch über die API fest, siehe [Festschreiben über die API](#festschreiben-über-die-api); eines mit `angebote:festschreiben` schreibt Angebote fest und macht aus ihnen Rechnungsentwürfe, siehe [Angebote abschließen](#angebote-abschließen). Eine festgeschriebene Rechnung lässt sich danach nur noch in Haben stornieren. Wer das Recht vergibt, verantwortet, dass das Werkzeug nur richtige Rechnungen festschreibt, und nennt die automatische Rechnungsstellung in seiner Verfahrensdokumentation.
 
 | Bereich | Was die API kann |
 | --- | --- |
 | Kontakte | auflisten und suchen, lesen, anlegen, ändern (nicht löschen: Kontakte sind versioniert) |
 | Rechnungen | alle lesen, auch festgeschriebene, mit PDF und XML; Entwürfe anlegen, ändern und löschen, solange sie Entwurf sind; im Fork [festschreiben](#festschreiben-über-die-api) |
 | Wiederkehrende Rechnungen | [Vorlagen anlegen](#wiederkehrende-rechnungen) |
-| Angebote | alle lesen, auch festgeschriebene, mit der Antwort des Kunden und der Rechnung daraus; [Entwürfe](#angebotsentwürfe) anlegen, ändern und löschen, solange sie Entwurf sind |
+| Angebote | alle lesen, auch festgeschriebene, mit der Antwort des Kunden und der Rechnung daraus; [Entwürfe](#angebotsentwürfe) anlegen, ändern und löschen, solange sie Entwurf sind; im Fork [festschreiben, PDF, Antwort des Kunden und Rechnung daraus](#angebote-abschließen) |
 | Belege | hochladen (landen als „Zu prüfen“), auflisten und lesen, ob sie schon geprüft und gebucht sind; nicht ändern oder löschen |
 | Artikel | Katalogartikel auflisten, suchen, lesen, anlegen und ändern |
 | Leistungen | Zeiteinträge je Kunde auflisten, lesen, anlegen (mit Kennung wiederholbar) und löschen, etwa aus Kimai |
@@ -46,8 +46,9 @@ Es sind dieselben Tokens wie für die [KI-Assistenten](ki-assistenten.md); was e
 | `rechnungen:entwuerfe` | dazu `POST /rechnungen`, `PATCH /rechnungen/{id}`, `DELETE /rechnungen/{id}` |
 | `rechnungen:festschreiben` | dazu `POST /rechnungen/{id}/festschreiben` (nur im Fork) |
 | `rechnungen:vorlagen-anlegen` | `POST /rechnungen/wiederkehrend` |
-| `angebote:lesen` | `GET /angebote`, `GET /angebote/{id}` |
+| `angebote:lesen` | `GET /angebote`, `GET /angebote/{id}`, `GET /angebote/{id}/pdf` (nur im Fork) |
 | `angebote:entwuerfe` | dazu `POST /angebote`, `PATCH /angebote/{id}`, `DELETE /angebote/{id}` |
+| `angebote:festschreiben` | dazu `POST /angebote/{id}/festschreiben`, `POST /angebote/{id}/entscheidung`, `POST /angebote/{id}/rechnung` (nur im Fork) |
 | `belege:lesen` | `GET /belege`, `GET /belege/{id}` |
 | `belege:anlegen` | dazu `POST /belege` |
 | `artikel:lesen` | `GET /artikel`, `GET /artikel/{id}` |
@@ -277,13 +278,32 @@ Die Grenze ist im Gründungsjahr 25.000 €, sonst 100.000 €. Hat sich der Ums
 
 `listStatus` ist der Stand wie in der Angebotsliste: `entwurf`, `offen`, `abgelaufen` (nach `validUntil`), `angenommen`, `abgelehnt` oder `abgerechnet`, sobald es eine nicht stornierte Rechnung über das ganze Angebot gibt, also die Rechnung aus dem Angebot oder die Schlussrechnung (`invoiceId`, `invoiceNumber`, auch als Entwurf). Abschlagsrechnungen zählen dabei nicht: Nach einem Abschlag bleibt das Angebot `angenommen` und `invoiceId` leer. Optionale Positionen und Alternativen tragen `kind` (`optional` oder `alternative`) und zählen nicht zu `net`, `tax` und `gross`; welche davon der Kunde gewählt hat, steht in `choices` (Positionsnummern). Rabatte sind wie bei Rechnungen in den Beträgen enthalten, aber nicht einzeln ausgewiesen.
 
-Die Antwort des Kunden und die Rechnung aus dem Angebot bleiben ein Klick in [Angebote](angebote.md); `url` führt zur Seite des Angebots.
+Die Antwort des Kunden und die Rechnung aus dem Angebot sind ein Klick in [Angebote](angebote.md), im Fork auch über die API ([Angebote abschließen](#angebote-abschließen)); `url` führt zur Seite des Angebots.
 
 ### Angebotsentwürfe
 
 Mit `angebote:entwuerfe` legt `POST /angebote` einen Entwurf an, etwa aus einer Kalkulation oder einer Notiz, die ein KI-Assistent ausgelesen hat. Pflicht sind nur die Positionen (`lines`), aufgebaut wie bei der Rechnung. `kind` (`optional` oder `alternative`) macht eine Position zur [Wahlmöglichkeit](angebote.md#optionale-und-alternative-positionen); ohne `kind` zählt sie zur Summe. Was fehlt, nimmt die Vorgaben eines neuen Angebots in Haben: `issueDate` heute, `validUntil` 30 Tage nach dem Angebotsdatum, Einleitung und Hinweis aus den [Standard-Textbausteinen](rechnungen.md#standard-je-belegart) für Angebote, die Steuer aus den Firmendaten, die Sprache des Kunden und die [Standardanhänge](angebote.md#anhänge). `contactId` muss ein Kunde sein. Jeder Aufruf legt einen Entwurf an; eine externe Referenz wie bei Rechnungen gibt es hier nicht.
 
 `PATCH /angebote/{id}` ändert nur die genannten Felder, `lines` ersetzt alle Positionen. Rabatte, Zahlungsplan und Ansprechpartner setzt nur Haben: Ein Gesamtrabatt und ein Zahlungsplan bleiben bei einem `PATCH` stehen, Positionsrabatte gehen mit den alten Positionen, und wechselt der Kunde, entfällt der Ansprechpartner. Passen Gesamtrabatt oder Zahlungsplan nicht zu den neuen Positionen, etwa ein fester Rabatt über der neuen Summe, antwortet die API mit `409`, und der Entwurf bleibt, bis du sie in Haben anpasst. `DELETE /angebote/{id}` löscht den Entwurf mit seinen Anhängen. Ein festgeschriebenes Angebot lässt sich über die API weder ändern noch löschen (`409`).
+
+### Angebote abschließen
+
+Nur in diesem Fork. Jeder Schritt ruft dieselbe Funktion wie der Knopf in Haben, mit denselben Prüfungen; was Haben dort ablehnt, kommt als `422` mit derselben Meldung. Versendet wird nichts.
+
+| Aufruf | Wie in Haben | Antwort |
+| --- | --- | --- |
+| `POST /angebote/{id}/festschreiben` | **Festschreiben**: Nummer und PDF, danach unveränderlich; Body leer | `200` mit dem Angebot; `409`, wenn es schon festgeschrieben ist, auch bei gleichzeitigen Aufrufen; `422`, wenn etwas fehlt |
+| `GET /angebote/{id}/pdf` | PDF herunterladen, unverändert wie beim Festschreiben gespeichert | `200` mit dem PDF; `404` zu einem Entwurf |
+| `POST /angebote/{id}/entscheidung` | **Angenommen** oder **Abgelehnt**: `{"decision": "angenommen"}`, `"abgelehnt"` oder `null` zum Zurücknehmen, optional `choices` | `200` mit dem Angebot; `422` zu einem Entwurf oder mit Rechnung |
+| `POST /angebote/{id}/rechnung` | **Rechnung erstellen** über das ganze Angebot; das Angebot gilt damit als angenommen. Body leer oder `{"choices": […]}` | `201` mit dem Rechnungsentwurf; `409` mit `existingId`, wenn es die Rechnung schon gibt; `422` zu einem Entwurf oder abgelehnten Angebot |
+
+Die Rechnung aus dem Angebot ist ein Entwurf; festgeschrieben wird sie mit [`POST /rechnungen/{id}/festschreiben`](#festschreiben-über-die-api). Abschlags- und Schlussrechnungen bleiben in Haben.
+
+```sh
+curl -s -X POST "$HABEN/angebote/<id>/festschreiben" -H "Authorization: Bearer $TOKEN"
+curl -s "$HABEN/angebote/<id>/pdf" -H "Authorization: Bearer $TOKEN" -o angebot.pdf
+curl -s -X POST "$HABEN/angebote/<id>/rechnung" -H "Authorization: Bearer $TOKEN"
+```
 
 ## Artikelkatalog
 
@@ -464,7 +484,7 @@ Die Antwort (`201`):
 ## Sicherheit
 
 - Der Zugang ist standardmäßig aus. Tokens laufen nach 30, 90 oder 365 Tagen ab und lassen sich einzeln widerrufen. Gespeichert ist nur ihr SHA-256-Hash.
-- Jedes Token hat nur die Rechte, die du ihm gibst. Keines kann von Hand buchen, stornieren, versenden oder etwas an ELSTER schicken; festschreiben nur eines mit `rechnungen:festschreiben` (Fork), und keines sieht Zertifikat, Passwörter, API-Schlüssel oder Steuer-ID. Ein Token mit `belege:anlegen` kann Belege nur hinzufügen, nicht ändern, löschen oder herunterladen. Ein Token mit `bank:importieren` liefert nur in Quellen, die du am Konto freigegeben hast, und liest keine Umsätze.
+- Jedes Token hat nur die Rechte, die du ihm gibst. Keines kann von Hand buchen, stornieren, versenden oder etwas an ELSTER schicken; festschreiben nur eines mit `rechnungen:festschreiben` oder `angebote:festschreiben` (Fork), und keines sieht Zertifikat, Passwörter, API-Schlüssel oder Steuer-ID. Ein Token mit `belege:anlegen` kann Belege nur hinzufügen, nicht ändern, löschen oder herunterladen. Ein Token mit `bank:importieren` liefert nur in Quellen, die du am Konto freigegeben hast, und liest keine Umsätze.
 - Die API meldet sich nur mit dem Token an, nie mit dem Sitzungscookie. Eine fremde Webseite, die du im selben Browser öffnest, kann sie deshalb nicht in deinem Namen aufrufen.
 - Ein Token ist so viel wert wie seine Rechte. Halte es in den Zugangsdaten deines Werkzeugs, nicht im Klartext in Skripten oder Workflows, und erreichst du Haben aus dem Internet, dann nur über HTTPS.
 - Im SSO-Modus hat jedes Token einen verantwortlichen Inhaber; verliert er die Inhaberrolle, deaktiviert Haben seine Tokens, siehe [Tokens nach Gruppenentzug](installation-sso.md#tokens-nach-gruppenentzug).
