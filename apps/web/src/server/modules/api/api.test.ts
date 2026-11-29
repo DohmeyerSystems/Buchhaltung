@@ -690,6 +690,10 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       expect(Object.keys(doc.paths).sort()).toEqual([
         "/angebote",
         "/angebote/{id}",
+        "/angebote/{id}/entscheidung",
+        "/angebote/{id}/festschreiben",
+        "/angebote/{id}/pdf",
+        "/angebote/{id}/rechnung",
         "/artikel",
         "/artikel/{id}",
         "/bankimporte",
@@ -713,6 +717,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       expect(doc.paths["/rechnungen/wiederkehrend"]!.post!.security).toEqual([{ token: ["rechnungen:vorlagen-anlegen"] }]);
       expect(doc.paths["/leistungen"]!.post!.security).toEqual([{ token: ["leistungen:schreiben"] }]);
       expect(doc.paths["/angebote"]!.get!.security).toEqual([{ token: ["angebote:lesen"] }]);
+      expect(doc.paths["/angebote/{id}/festschreiben"]!.post!.security).toEqual([{ token: ["angebote:festschreiben"] }]);
       expect(doc.paths["/bankimporte"]!.post!.security).toEqual([{ token: ["bank:importieren"] }]);
     });
   });

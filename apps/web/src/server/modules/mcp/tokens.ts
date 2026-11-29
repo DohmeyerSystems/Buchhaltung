@@ -21,8 +21,8 @@ export class McpError extends UserError {}
 
 /**
  * Rechte eines Tokens. haben:lesen gilt für die Werkzeuge über MCP, die übrigen für die REST-API. Kein Recht bucht von
- * Hand oder versendet. Nur rechnungen:festschreiben (Fork DohmeyerSystems) schreibt Rechnungen fest, mit derselben
- * Funktion und denselben Prüfungen wie der Knopf in Haben.
+ * Hand oder versendet. Nur rechnungen:festschreiben und angebote:festschreiben (Fork DohmeyerSystems) schreiben fest, mit
+ * derselben Funktion und denselben Prüfungen wie der Knopf in Haben.
  */
 export const TOKEN_SCOPES = [
   "haben:lesen",
@@ -34,6 +34,7 @@ export const TOKEN_SCOPES = [
   "rechnungen:festschreiben",
   "angebote:lesen",
   "angebote:entwuerfe",
+  "angebote:festschreiben",
   "belege:lesen",
   "belege:anlegen",
   "artikel:lesen",
@@ -55,6 +56,8 @@ export const TOKEN_SCOPE_LABELS: Record<TokenScope, string> = {
   "rechnungen:festschreiben": "API: Rechnungen lesen, Entwürfe anlegen, ändern, löschen und festschreiben (Nummer, PDF, Buchung)",
   "angebote:lesen": "API: Angebote und Entwürfe lesen",
   "angebote:entwuerfe": "API: Angebote lesen, Entwürfe anlegen, ändern und löschen",
+  "angebote:festschreiben":
+    "API: Angebote lesen, Entwürfe anlegen, ändern, löschen und festschreiben, Antwort des Kunden eintragen, Rechnungsentwurf daraus anlegen",
   "belege:lesen": "API: Belege lesen",
   "belege:anlegen": "API: Belege lesen und hochladen (landen als „Zu prüfen“)",
   "artikel:lesen": "API: Katalogartikel lesen",
@@ -70,6 +73,7 @@ const IMPLIED: Partial<Record<TokenScope, readonly TokenScope[]>> = {
   "rechnungen:entwuerfe": ["rechnungen:lesen"],
   "rechnungen:festschreiben": ["rechnungen:entwuerfe", "rechnungen:lesen"],
   "angebote:entwuerfe": ["angebote:lesen"],
+  "angebote:festschreiben": ["angebote:entwuerfe", "angebote:lesen"],
   "belege:anlegen": ["belege:lesen"],
   "artikel:schreiben": ["artikel:lesen"],
   "leistungen:schreiben": ["leistungen:lesen"],

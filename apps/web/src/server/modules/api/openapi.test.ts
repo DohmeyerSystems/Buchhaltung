@@ -137,6 +137,22 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
     expect(line.properties).not.toHaveProperty("discount");
   });
 
+  it("beschreibt den Abschluss von Angeboten (Fork DohmeyerSystems) mit dem Recht angebote:festschreiben", () => {
+    const json = (ref: string) => ({ content: { "application/json": { schema: { $ref: `#/components/schemas/${ref}` } } } });
+    expect(doc.paths["/angebote/{id}/festschreiben"]).toMatchObject({
+      post: { security: [{ token: ["angebote:festschreiben"] }], responses: { 200: json("Quote") } },
+    });
+    expect(doc.paths["/angebote/{id}/pdf"]).toMatchObject({
+      get: { security: [{ token: ["angebote:lesen"] }], responses: { 200: { content: { "application/pdf": {} } } } },
+    });
+    expect(doc.paths["/angebote/{id}/entscheidung"]).toMatchObject({
+      post: { security: [{ token: ["angebote:festschreiben"] }], requestBody: json("QuoteDecision"), responses: { 200: json("Quote") } },
+    });
+    expect(doc.paths["/angebote/{id}/rechnung"]).toMatchObject({
+      post: { security: [{ token: ["angebote:festschreiben"] }], requestBody: json("QuoteToInvoice"), responses: { 201: json("Invoice") } },
+    });
+  });
+
   it("nennt für Angebotsentwürfe keine Vorgabe, die der Server nicht nimmt; ein Client, der sie mitschickt, überschriebe den Entwurf", () => {
     // Anlegen: Kopftext aus den Textbausteinen, Steuer aus den Firmendaten, Sprache des Kontakts, nicht "", regulaer, de
     const create = doc.components.schemas.QuoteDraftCreate as { properties: Record<string, object> };

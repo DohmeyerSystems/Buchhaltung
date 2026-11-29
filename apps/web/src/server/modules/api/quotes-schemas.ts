@@ -63,6 +63,25 @@ export const quoteDraftCreateSchema = z
 /** Änderung eines Entwurfs: nur die genannten Felder; lines ersetzt alle Positionen */
 export const quoteDraftPatchSchema = z.object(optional(quoteDraftApiFields)).strict().register(requestSchemas, { id: "QuoteDraftPatch" });
 
+// ── Abschluss (Fork DohmeyerSystems) ──────────────────────────────────────────
+
+const choicesInput = z
+  .array(z.number().int().min(1))
+  .max(200)
+  .describe("Vom Kunden gewählte optionale und alternative Positionen (position); fehlt = Auswahl bleibt, wie sie ist");
+
+/** Antwort des Kunden auf ein festgeschriebenes Angebot, wie die Knöpfe Angenommen und Abgelehnt in Haben */
+export const quoteDecisionSchema = z
+  .object({
+    decision: z.enum(["angenommen", "abgelehnt"]).nullable().describe("null nimmt eine eingetragene Antwort zurück"),
+    choices: choicesInput.optional(),
+  })
+  .strict()
+  .register(requestSchemas, { id: "QuoteDecision" });
+
+/** Rechnungsentwurf aus dem ganzen Angebot; Body darf fehlen */
+export const quoteToInvoiceSchema = z.object({ choices: choicesInput.optional() }).strict().register(requestSchemas, { id: "QuoteToInvoice" });
+
 // ── Antworten ─────────────────────────────────────────────────────────────────
 
 /** Stand wie in der Angebotsliste von Haben; satisfies hält die Liste beim Typ aus @haben/core (lebenszyklus.ts) */
