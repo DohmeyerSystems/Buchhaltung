@@ -20,8 +20,9 @@ const MAX_DOCUMENT_MB = MAX_DOCUMENT_SIZE / 1024 / 1024;
 const DESCRIPTION = [
   "Allgemeine Schnittstelle von Haben für eigene Werkzeuge und Automationen. Sie liest und schreibt Kontakte,",
   "Rechnungs- und Angebotsentwürfe und Katalogartikel. Eingangsbelege landen in Haben als „Zu prüfen“. Sie bucht",
-  "nichts von Hand und versendet nichts. Rechnungen und Angebote schreibt sie nur mit den Rechten rechnungen:festschreiben",
-  "und angebote:festschreiben fest, mit denselben Prüfungen wie der Knopf in Haben (Fork DohmeyerSystems).",
+  "nichts von Hand. Rechnungen und Angebote schreibt sie nur mit den Rechten rechnungen:festschreiben",
+  "und angebote:festschreiben fest und versendet sie nur mit rechnungen:versenden und angebote:versenden, mit denselben",
+  "Prüfungen wie der Knopf in Haben (Fork DohmeyerSystems).",
   "",
   "Anmeldung mit einem API-Token aus Einstellungen → KI-Assistenten und API als `Authorization: Bearer hb_…`. Jeder",
   "Endpunkt verlangt das in seiner Beschreibung genannte Recht (scope).",

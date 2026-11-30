@@ -694,6 +694,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
         "/angebote/{id}/festschreiben",
         "/angebote/{id}/pdf",
         "/angebote/{id}/rechnung",
+        "/angebote/{id}/versenden",
         "/artikel",
         "/artikel/{id}",
         "/bankimporte",
@@ -709,6 +710,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
         "/rechnungen/{id}",
         "/rechnungen/{id}/festschreiben",
         "/rechnungen/{id}/pdf",
+        "/rechnungen/{id}/versenden",
         "/rechnungen/{id}/xml",
       ]);
       expect(doc.paths["/rechnungen/{id}/festschreiben"]!.post!.security).toEqual([{ token: ["rechnungen:festschreiben"] }]);
