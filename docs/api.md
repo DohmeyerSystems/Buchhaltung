@@ -12,17 +12,17 @@ description: >-
 
 Die Oberfläche einer solchen Automation kannst du als [eigene Seite](eigene-seiten.md) ins Menü von Haben hängen.
 
-Die API **bucht nichts von Hand und versendet nichts**. Ein Entwurf aus der API ist ein Entwurf wie jeder andere: Du prüfst ihn in Haben und schreibst ihn dort mit einem Klick fest. Erst mit dem Festschreiben bekommt die Rechnung ihre Nummer, ihr PDF und ihre Buchung. Genauso wird ein Beleg aus der API erst gebucht, wenn du ihn in Haben geprüft hast.
+Die API **bucht nichts von Hand und versendet nichts** (im Fork mit eigenem Recht doch, siehe [Per E-Mail senden](#per-e-mail-senden)). Ein Entwurf aus der API ist ein Entwurf wie jeder andere: Du prüfst ihn in Haben und schreibst ihn dort mit einem Klick fest. Erst mit dem Festschreiben bekommt die Rechnung ihre Nummer, ihr PDF und ihre Buchung. Genauso wird ein Beleg aus der API erst gebucht, wenn du ihn in Haben geprüft hast.
 
 > [!WARNING]
-> **Nur in diesem Fork (DohmeyerSystems):** Ein Token mit dem Recht `rechnungen:festschreiben` schreibt Rechnungen auch über die API fest, siehe [Festschreiben über die API](#festschreiben-über-die-api); eines mit `angebote:festschreiben` schreibt Angebote fest und macht aus ihnen Rechnungsentwürfe, siehe [Angebote abschließen](#angebote-abschließen). Eine festgeschriebene Rechnung lässt sich danach nur noch in Haben stornieren. Wer das Recht vergibt, verantwortet, dass das Werkzeug nur richtige Rechnungen festschreibt, und nennt die automatische Rechnungsstellung in seiner Verfahrensdokumentation.
+> **Nur in diesem Fork (DohmeyerSystems):** Ein Token mit dem Recht `rechnungen:festschreiben` schreibt Rechnungen auch über die API fest, siehe [Festschreiben über die API](#festschreiben-über-die-api); eines mit `angebote:festschreiben` schreibt Angebote fest und macht aus ihnen Rechnungsentwürfe, siehe [Angebote abschließen](#angebote-abschließen); `angebote:versenden` und `rechnungen:versenden` schicken festgeschriebene Belege an den Kunden, siehe [Per E-Mail senden](#per-e-mail-senden). Eine festgeschriebene Rechnung lässt sich danach nur noch in Haben stornieren. Wer das Recht vergibt, verantwortet, dass das Werkzeug nur richtige Rechnungen festschreibt, und nennt die automatische Rechnungsstellung in seiner Verfahrensdokumentation.
 
 | Bereich | Was die API kann |
 | --- | --- |
 | Kontakte | auflisten und suchen, lesen, anlegen, ändern (nicht löschen: Kontakte sind versioniert) |
-| Rechnungen | alle lesen, auch festgeschriebene, mit PDF und XML; Entwürfe anlegen, ändern und löschen, solange sie Entwurf sind; im Fork [festschreiben](#festschreiben-über-die-api) |
+| Rechnungen | alle lesen, auch festgeschriebene, mit PDF und XML; Entwürfe anlegen, ändern und löschen, solange sie Entwurf sind; im Fork [festschreiben](#festschreiben-über-die-api) und [per E-Mail senden](#per-e-mail-senden) |
 | Wiederkehrende Rechnungen | [Vorlagen anlegen](#wiederkehrende-rechnungen) |
-| Angebote | alle lesen, auch festgeschriebene, mit der Antwort des Kunden und der Rechnung daraus; [Entwürfe](#angebotsentwürfe) anlegen, ändern und löschen, solange sie Entwurf sind; im Fork [festschreiben, PDF, Antwort des Kunden und Rechnung daraus](#angebote-abschließen) |
+| Angebote | alle lesen, auch festgeschriebene, mit der Antwort des Kunden und der Rechnung daraus; [Entwürfe](#angebotsentwürfe) anlegen, ändern und löschen, solange sie Entwurf sind; im Fork [festschreiben, PDF, Antwort des Kunden und Rechnung daraus](#angebote-abschließen) und [per E-Mail senden](#per-e-mail-senden) |
 | Belege | hochladen (landen als „Zu prüfen“), auflisten und lesen, ob sie schon geprüft und gebucht sind; nicht ändern oder löschen |
 | Artikel | Katalogartikel auflisten, suchen, lesen, anlegen und ändern |
 | Leistungen | Zeiteinträge je Kunde auflisten, lesen, anlegen (mit Kennung wiederholbar) und löschen, etwa aus Kimai |
@@ -45,10 +45,12 @@ Es sind dieselben Tokens wie für die [KI-Assistenten](ki-assistenten.md); was e
 | `rechnungen:lesen` | `GET /rechnungen`, `GET /rechnungen/{id}`, `GET /rechnungen/{id}/pdf`, `GET /rechnungen/{id}/xml` |
 | `rechnungen:entwuerfe` | dazu `POST /rechnungen`, `PATCH /rechnungen/{id}`, `DELETE /rechnungen/{id}` |
 | `rechnungen:festschreiben` | dazu `POST /rechnungen/{id}/festschreiben` (nur im Fork) |
+| `rechnungen:versenden` | `rechnungen:lesen` und `POST /rechnungen/{id}/versenden` (nur im Fork) |
 | `rechnungen:vorlagen-anlegen` | `POST /rechnungen/wiederkehrend` |
 | `angebote:lesen` | `GET /angebote`, `GET /angebote/{id}`, `GET /angebote/{id}/pdf` (nur im Fork) |
 | `angebote:entwuerfe` | dazu `POST /angebote`, `PATCH /angebote/{id}`, `DELETE /angebote/{id}` |
 | `angebote:festschreiben` | dazu `POST /angebote/{id}/festschreiben`, `POST /angebote/{id}/entscheidung`, `POST /angebote/{id}/rechnung` (nur im Fork) |
+| `angebote:versenden` | `angebote:lesen` und `POST /angebote/{id}/versenden` (nur im Fork) |
 | `belege:lesen` | `GET /belege`, `GET /belege/{id}` |
 | `belege:anlegen` | dazu `POST /belege` |
 | `artikel:lesen` | `GET /artikel`, `GET /artikel/{id}` |
@@ -288,7 +290,7 @@ Mit `angebote:entwuerfe` legt `POST /angebote` einen Entwurf an, etwa aus einer 
 
 ### Angebote abschließen
 
-Nur in diesem Fork. Jeder Schritt ruft dieselbe Funktion wie der Knopf in Haben, mit denselben Prüfungen; was Haben dort ablehnt, kommt als `422` mit derselben Meldung. Versendet wird nichts.
+Nur in diesem Fork. Jeder Schritt ruft dieselbe Funktion wie der Knopf in Haben, mit denselben Prüfungen; was Haben dort ablehnt, kommt als `422` mit derselben Meldung. Versendet wird nur mit [`POST /angebote/{id}/versenden`](#per-e-mail-senden).
 
 | Aufruf | Wie in Haben | Antwort |
 | --- | --- | --- |
@@ -303,6 +305,23 @@ Die Rechnung aus dem Angebot ist ein Entwurf; festgeschrieben wird sie mit [`POS
 curl -s -X POST "$HABEN/angebote/<id>/festschreiben" -H "Authorization: Bearer $TOKEN"
 curl -s "$HABEN/angebote/<id>/pdf" -H "Authorization: Bearer $TOKEN" -o angebot.pdf
 curl -s -X POST "$HABEN/angebote/<id>/rechnung" -H "Authorization: Bearer $TOKEN"
+```
+
+### Per E-Mail senden
+
+Nur in diesem Fork. `POST /angebote/{id}/versenden` (Recht `angebote:versenden`) und `POST /rechnungen/{id}/versenden` (Recht `rechnungen:versenden`) senden einen festgeschriebenen Beleg wie **Per E-Mail senden** in Haben mit dem unveränderten Vorschlag: Betreff, Text und Signatur aus der [Mail-Vorlage](einrichtung.md#e-mail), das PDF im Anhang (bei XRechnung auch das XML), an die E-Mail-Adresse des Kunden. Dafür muss in Haben der E-Mail-Versand eingerichtet sein.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `to` | andere Empfänger, mehrere mit Komma; fehlt = Adresse des Kunden |
+| `hinweis` | eigener Absatz vor der Grußformel der Vorlage, etwa ein Link zum Annehmen oder Bezahlen; ohne Grußformel ans Ende |
+| `copyToMe` | Kopie (BCC) an die Absenderadresse |
+
+Body darf fehlen. Antwort `200` mit `to`, `subject` und den Dateinamen in `attachments`, sobald der Mailserver die Mail angenommen hat. `422` nennt den Grund: Entwurf, kein E-Mail-Zugang, keine Adresse oder Ablehnung durch den Mailserver. Jeder Aufruf sendet eine Mail und steht im Mail-Protokoll, auch ein abgelehnter; ein Werkzeug wiederholt ihn deshalb nur nach einem Fehler.
+
+```sh
+curl -s -X POST "$HABEN/angebote/<id>/versenden" -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"hinweis": "Annehmen im Kundenbereich: https://example.com/dashboard/orders"}'
 ```
 
 ## Artikelkatalog
@@ -484,7 +503,7 @@ Die Antwort (`201`):
 ## Sicherheit
 
 - Der Zugang ist standardmäßig aus. Tokens laufen nach 30, 90 oder 365 Tagen ab und lassen sich einzeln widerrufen. Gespeichert ist nur ihr SHA-256-Hash.
-- Jedes Token hat nur die Rechte, die du ihm gibst. Keines kann von Hand buchen, stornieren, versenden oder etwas an ELSTER schicken; festschreiben nur eines mit `rechnungen:festschreiben` oder `angebote:festschreiben` (Fork), und keines sieht Zertifikat, Passwörter, API-Schlüssel oder Steuer-ID. Ein Token mit `belege:anlegen` kann Belege nur hinzufügen, nicht ändern, löschen oder herunterladen. Ein Token mit `bank:importieren` liefert nur in Quellen, die du am Konto freigegeben hast, und liest keine Umsätze.
+- Jedes Token hat nur die Rechte, die du ihm gibst. Keines kann von Hand buchen, stornieren oder etwas an ELSTER schicken; festschreiben nur eines mit `rechnungen:festschreiben` oder `angebote:festschreiben` (Fork), versenden nur eines mit `rechnungen:versenden` oder `angebote:versenden` (Fork), und keines sieht Zertifikat, Passwörter, API-Schlüssel oder Steuer-ID. Ein Token mit `belege:anlegen` kann Belege nur hinzufügen, nicht ändern, löschen oder herunterladen. Ein Token mit `bank:importieren` liefert nur in Quellen, die du am Konto freigegeben hast, und liest keine Umsätze.
 - Die API meldet sich nur mit dem Token an, nie mit dem Sitzungscookie. Eine fremde Webseite, die du im selben Browser öffnest, kann sie deshalb nicht in deinem Namen aufrufen.
 - Ein Token ist so viel wert wie seine Rechte. Halte es in den Zugangsdaten deines Werkzeugs, nicht im Klartext in Skripten oder Workflows, und erreichst du Haben aus dem Internet, dann nur über HTTPS.
 - Im SSO-Modus hat jedes Token einen verantwortlichen Inhaber; verliert er die Inhaberrolle, deaktiviert Haben seine Tokens, siehe [Tokens nach Gruppenentzug](installation-sso.md#tokens-nach-gruppenentzug).

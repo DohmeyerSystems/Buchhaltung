@@ -1,3 +1,4 @@
+import { sendInvoiceHandler } from "./beleg-versand.ts";
 import { finalizeInvoiceHandler, invoiceFileHandler } from "./invoice-finalize.ts";
 import { createInvoiceHandler, deleteInvoiceHandler, getInvoiceHandler, listInvoicesHandler, updateInvoiceHandler } from "./invoices.ts";
 import { createRecurringInvoiceHandler } from "./recurring-invoices.ts";
@@ -116,5 +117,24 @@ export const INVOICE_ROUTES: ApiRoute[] = [
     description: "Die beim Festschreiben gespeicherte XML (CII oder UBL), unverändert, als Download. Zu einem Entwurf oder ohne XML 404.",
     responses: { 200: { schema: null, media: "application/xml", description: "Die XML" } },
     handler: invoiceFileHandler("xml"),
+  },
+  {
+    method: "POST",
+    path: "/rechnungen/{id}/versenden",
+    scope: "rechnungen:versenden",
+    tag: "Rechnungen",
+    summary: "Festgeschriebene Rechnung per E-Mail senden",
+    description:
+      "Wie Per E-Mail senden in Haben mit dem Vorschlag aus der Mail-Vorlage: Betreff, Text und Signatur der Vorlage, PDF (bei " +
+      "XRechnung auch das XML) im Anhang, an die E-Mail-Adresse der Rechnung. hinweis steht als eigener Absatz vor der Grußformel, " +
+      "etwa ein Link zum Bezahlen. Jeder Aufruf sendet eine Mail und steht im Mail-Protokoll. Body leer oder DocumentSend. " +
+      "Fork DohmeyerSystems.",
+    requestBody: "DocumentSend",
+    optionalBody: true,
+    responses: { 200: { schema: "DocumentSent", description: "Die Mail ist beim Mailserver angenommen" } },
+    errors: {
+      422: "Entwurf, kein E-Mail-Zugang eingerichtet, keine Empfängeradresse oder der Mailserver hat abgelehnt; die Meldung nennt den Grund",
+    },
+    handler: sendInvoiceHandler,
   },
 ];

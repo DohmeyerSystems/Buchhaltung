@@ -153,6 +153,18 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
     });
   });
 
+  it("beschreibt den Versand (Fork DohmeyerSystems) mit eigenen Rechten angebote:versenden und rechnungen:versenden", () => {
+    const json = (ref: string) => ({ content: { "application/json": { schema: { $ref: `#/components/schemas/${ref}` } } } });
+    for (const [path, scope] of [
+      ["/angebote/{id}/versenden", "angebote:versenden"],
+      ["/rechnungen/{id}/versenden", "rechnungen:versenden"],
+    ] as const) {
+      expect(doc.paths[path]).toMatchObject({
+        post: { security: [{ token: [scope] }], requestBody: json("DocumentSend"), responses: { 200: json("DocumentSent") } },
+      });
+    }
+  });
+
   it("nennt für Angebotsentwürfe keine Vorgabe, die der Server nicht nimmt; ein Client, der sie mitschickt, überschriebe den Entwurf", () => {
     // Anlegen: Kopftext aus den Textbausteinen, Steuer aus den Firmendaten, Sprache des Kontakts, nicht "", regulaer, de
     const create = doc.components.schemas.QuoteDraftCreate as { properties: Record<string, object> };

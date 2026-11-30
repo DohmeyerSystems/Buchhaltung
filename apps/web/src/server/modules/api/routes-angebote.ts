@@ -1,3 +1,4 @@
+import { sendQuoteHandler } from "./beleg-versand.ts";
 import { finalizeQuoteHandler, quoteDecisionHandler, quotePdfHandler, quoteToInvoiceHandler } from "./quote-finalize.ts";
 import { createQuoteHandler, deleteQuoteHandler, getQuoteHandler, listQuotesHandler, updateQuoteHandler } from "./quotes.ts";
 import { quoteQuerySchema } from "./quotes-schemas.ts";
@@ -128,5 +129,23 @@ export const QUOTE_ROUTES: ApiRoute[] = [
       422: "Das Angebot ist ein Entwurf oder als abgelehnt markiert",
     },
     handler: quoteToInvoiceHandler,
+  },
+  {
+    method: "POST",
+    path: "/angebote/{id}/versenden",
+    scope: "angebote:versenden",
+    tag: "Angebote",
+    summary: "Festgeschriebenes Angebot per E-Mail senden",
+    description:
+      "Wie Per E-Mail senden in Haben mit dem Vorschlag aus der Mail-Vorlage: Betreff, Text und Signatur der Vorlage, das PDF im " +
+      "Anhang, an die E-Mail-Adresse des Kunden. hinweis steht als eigener Absatz vor der Grußformel, etwa ein Link zum Annehmen. " +
+      "Jeder Aufruf sendet eine Mail und steht im Mail-Protokoll. Body leer oder DocumentSend. Fork DohmeyerSystems.",
+    requestBody: "DocumentSend",
+    optionalBody: true,
+    responses: { 200: { schema: "DocumentSent", description: "Die Mail ist beim Mailserver angenommen" } },
+    errors: {
+      422: "Entwurf, kein E-Mail-Zugang eingerichtet, keine Empfängeradresse oder der Mailserver hat abgelehnt; die Meldung nennt den Grund",
+    },
+    handler: sendQuoteHandler,
   },
 ];
